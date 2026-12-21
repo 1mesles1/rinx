@@ -8,6 +8,7 @@ mod i18n;
 mod layout;
 mod library;
 mod ui;
+mod tts;
 
 use anyhow::Result;
 use crossterm::execute;

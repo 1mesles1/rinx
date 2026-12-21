@@ -226,15 +226,36 @@ pub fn render(f: &mut Frame, app: &mut App) {
     let query = app.search_query.clone();
     let footnotes = &app.parser.footnotes;
 
+    let tts_line = if app.tts.active.load(std::sync::atomic::Ordering::SeqCst) {
+        Some(app.tts.current_line.load(std::sync::atomic::Ordering::SeqCst))
+    } else {
+        None
+    };
+
     let display_lines: Vec<Line> = app
         .lines
         .iter()
         .skip(app.scroll)
         .take(view_height)
-        .map(|s| {
+        .enumerate()
+        .map(|(rel_idx, s)| {
+            let abs_idx = app.scroll + rel_idx;
             let is_header = s.starts_with("^:");
             let text = if is_header { &s[2..] } else { s };
             let text = text.replace("^f:", "");
+
+            if tts_line == Some(abs_idx) {
+                return Line::from(vec![
+                    Span::raw(" "),
+                    Span::styled(
+                        text,
+                        Style::default()
+                            .bg(app.library.theme_color)
+                            .fg(Color::Black)
+                            .add_modifier(Modifier::BOLD),
+                    ),
+                ]);
+            }
 
             if is_header {
                 return Line::from(vec![
@@ -301,4 +322,8 @@ pub fn render(f: &mut Frame, app: &mut App) {
     if let AppState::InputUrl = app.state {
         settings::render_input_url(f, app, popup_border_style, popup_border_type);
     }
+    if app.tts.show_export_popup {
+        reader_popups::render_export_popup(f, app, popup_border_style, popup_border_type);
+}
+
 }

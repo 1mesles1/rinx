@@ -49,9 +49,17 @@ pub struct Library {
     pub popup_border: BorderStyle,
     #[serde(default = "default_width")]
     pub width: u16,
+    #[serde(default)]
+    pub tts_voice: Option<PathBuf>,
+    #[serde(default = "default_tts_speed")]
+    pub tts_speed: u16,
+    #[serde(default = "default_export_fmt")]
+    pub export_format: String,
 }
 
 fn default_width() -> u16 { 70 }
+fn default_tts_speed() -> u16 { 130 }
+fn default_export_fmt() -> String { "ogg".to_string() }
 
 impl Library {
 pub fn load() -> Self {
@@ -79,6 +87,9 @@ pub fn load() -> Self {
             main_border: BorderStyle::Rounded,
             popup_border: BorderStyle::Double,
             width: 70,
+            tts_voice: None,
+            tts_speed: 130,
+            export_format: "ogg".to_string(),
         }
     }
 

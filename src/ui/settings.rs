@@ -35,6 +35,15 @@ pub fn render_settings(f: &mut Frame, app: &App, border_style: Style, border_typ
         crate::library::BorderStyle::Rounded => I18n::t(lang, "border_style_rounded"),
     };
 
+    let voice_label = app
+        .library
+        .tts_voice
+        .as_ref()
+        .and_then(|p| p.file_stem())
+        .and_then(|s| s.to_str())
+        .map(|s| s.to_string())
+        .unwrap_or_else(|| I18n::t(lang, "tts_no_voice"));
+
     let menu_items = vec![
         I18n::t(lang, "settings_path").replace("{}", &app.library.scan_paths.iter().map(|p| p.to_string_lossy().to_string()).collect::<Vec<_>>().join(", ")),
         I18n::t(lang, "settings_scan").replace("{}", &app.library.books.len().to_string()),
@@ -45,7 +54,9 @@ pub fn render_settings(f: &mut Frame, app: &App, border_style: Style, border_typ
         I18n::t(lang, "settings_border_color").replace("{}", &border_color_label),
         I18n::t(lang, "settings_main_border").replace("{}", &main_border_label),
         I18n::t(lang, "settings_popup_border").replace("{}", &popup_border_label),
-        I18n::t(lang, "settings_back"),
+        I18n::t(lang, "settings_tts_voice").replace("{}", &voice_label),
+        I18n::t(lang, "settings_tts_speed").replace("{}", &app.library.tts_speed.to_string()),
+        I18n::t(lang, "settings_back_new"),
     ];
 
     let items: Vec<ListItem> = menu_items

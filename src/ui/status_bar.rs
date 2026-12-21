@@ -25,7 +25,7 @@ pub fn render_status_bar(f: &mut Frame, app: &App, area: Rect) {
     let status_chunks = Layout::default()
         .direction(Direction::Horizontal)
         .constraints([
-            Constraint::Length(22),
+            Constraint::Length(34),
             Constraint::Min(0),
             Constraint::Length(25),
         ])
@@ -43,10 +43,27 @@ pub fn render_status_bar(f: &mut Frame, app: &App, area: Rect) {
         "    ".to_string()
     };
 
+    let mut tts_tag = String::new();
+    if app.tts.active.load(std::sync::atomic::Ordering::SeqCst) {
+        tts_tag.push_str(" [V]");
+    }
+    if app.tts.export_active.load(std::sync::atomic::Ordering::SeqCst) {
+        let cur = app.tts.export_progress.load(std::sync::atomic::Ordering::SeqCst);
+        let tot = app.tts.export_total.load(std::sync::atomic::Ordering::SeqCst).max(1);
+        let pct = (cur * 100) / tot;
+        tts_tag.push_str(&format!(" [REC:{}%]", pct));
+    }
+
     f.render_widget(
         Paragraph::new(
-            format!(" {}", I18n::t(lang, "status_width").replace("{:<3}", &app.width.to_string()) + &m_tag),
+            format!(
+                " {}",
+                I18n::t(lang, "status_width").replace("{:<3}", &app.width.to_string())
+                    + &m_tag
+                    + &tts_tag
+            ),
         )
+
         .style(Style::default().bg(app.library.theme_color).fg(Color::Black)),
         status_chunks[0],
     );

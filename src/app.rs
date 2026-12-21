@@ -52,16 +52,25 @@ pub struct App {
     pub footnote_wrapped_lines: Vec<String>,
     pub footnote_visible_height: usize,
     pub current_footnote_number: Option<usize>,
+    pub tts: crate::tts::TtsState,
 }
 
 impl App {
     pub fn new(
         state: AppState,
-        library: Library,
+        mut library: Library,
         parser: FB2Parser,
         filename: PathBuf,
         scroll: usize,
     ) -> Self {
+    let mut tts = crate::tts::TtsState::new();
+    tts.export_fmt_idx = if library.export_format == "mp3" { 1 } else { 0 };
+    if library.tts_voice.is_none() {
+        if let Some(first) = tts.available_voices.first() {
+            library.tts_voice = Some(first.path.clone());
+        }
+    }
+
         Self {
             state,
             library,
@@ -95,11 +104,21 @@ impl App {
             footnote_wrapped_lines: Vec::new(),
             footnote_visible_height: 0,
             current_footnote_number: None,
+            tts,
         }
     }
 
     pub fn run(&mut self, terminal: &mut Terminal<CrosstermBackend<std::io::Stdout>>) -> anyhow::Result<()> {
         while !self.should_quit {
+if self.tts.active.load(std::sync::atomic::Ordering::SeqCst) {
+    let cur = self.tts.current_line.load(std::sync::atomic::Ordering::SeqCst);
+    if cur < self.lines.len() {
+        let v_height = terminal.size()?.height.saturating_sub(3) as usize;
+        if cur < self.scroll || cur >= self.scroll + v_height {
+            self.scroll = cur;
+        }
+    }
+}
             terminal.draw(|f| {
                 render(f, self);
             })?;

@@ -45,6 +45,46 @@ pub fn handle_key_event(
         }
     }
 
+    if app.tts.show_export_popup {
+        match key.code {
+            KeyCode::Up | KeyCode::Char('k') => {
+                app.tts.export_mode_idx = if app.tts.export_mode_idx == 0 { 2 } else { app.tts.export_mode_idx - 1 };
+            }
+            KeyCode::Down | KeyCode::Char('j') => {
+                app.tts.export_mode_idx = (app.tts.export_mode_idx + 1) % 3;
+            }
+            KeyCode::Tab | KeyCode::Left | KeyCode::Right => {
+                app.tts.export_fmt_idx = (app.tts.export_fmt_idx + 1) % 2;
+                app.library.export_format = if app.tts.export_fmt_idx == 1 {
+                    "mp3".to_string()
+                } else {
+                    "ogg".to_string()
+                };
+                app.library.save();
+            }
+            KeyCode::Enter => {
+                app.tts.show_export_popup = false;
+                if let Some(model_path) = app.library.tts_voice.clone() {
+                    let chapters = build_export_chapters(app);
+                    app.tts.start_export(
+                        chapters,
+                        app.parser.meta.title.clone(),
+                        app.parser.meta.author.clone(),
+                        model_path,
+                        app.library.tts_speed,
+                        app.library.export_format.clone(),
+                    );
+                }
+            }
+            KeyCode::Esc | KeyCode::Char('q') | KeyCode::Char('A') => {
+                app.tts.show_export_popup = false;
+            }
+            _ => {}
+        }
+        return Ok(());
+    }
+
+
     match app.state {
         AppState::Library => handle_library_key(key, app, terminal, lang)?,
         AppState::Reader => handle_reader_key(key, app, terminal, lang)?,
@@ -364,6 +404,25 @@ KeyCode::Right | KeyCode::PageDown | KeyCode::Char(' ') | KeyCode::Char('l')
             app.state = AppState::Bookmarks;
         }
 
+        // Озвучка текста (Piper TTS)
+        KeyCode::Char('V') | KeyCode::Char('М') => {
+            if app.tts.active.load(std::sync::atomic::Ordering::SeqCst) {
+                app.tts.stop();
+            } else if let Some(model_path) = app.library.tts_voice.clone() {
+                app.tts.start_reading(
+                    app.lines.clone(),
+                    app.scroll,
+                    model_path,
+                    app.library.tts_speed,
+                );
+            }
+        }
+
+        // Сохранить аудиокнигу
+        KeyCode::Char('A') | KeyCode::Char('Ф') => {
+            app.tts.show_export_popup = true;
+            app.tts.export_mode_idx = 0;
+        }
         // Ширина
         KeyCode::Char('+') | KeyCode::Char('=') | KeyCode::Char('-') => {
             if key.code == KeyCode::Char('-') {
@@ -400,7 +459,7 @@ fn handle_config_key(
         KeyCode::Esc | KeyCode::Char('q') => app.state = AppState::Reader,
         KeyCode::Up | KeyCode::Char('k') => app.config_index = app.config_index.saturating_sub(1),
         KeyCode::Down | KeyCode::Char('j') => {
-            if app.config_index < 9 { app.config_index += 1; }
+            if app.config_index < 11 { app.config_index += 1; }
         }
         KeyCode::Enter => handle_settings_enter(app, terminal, lang)?,
         _ => {}
@@ -690,10 +749,83 @@ fn handle_settings_enter(
             };
             app.library.save();
         }
-        9 => {
-            app.state = AppState::Reader;
-        }
+   9 => {
+       if !app.tts.available_voices.is_empty() {
+           let cur_idx = app
+               .library
+               .tts_voice
+               .as_ref()
+               .and_then(|cur| app.tts.available_voices.iter().position(|v| &v.path == cur))
+               .map(|i| (i + 1) % app.tts.available_voices.len())
+               .unwrap_or(0);
+           app.library.tts_voice = Some(app.tts.available_voices[cur_idx].path.clone());
+           app.library.save();
+       }
+   }
+   10 => {
+       app.library.tts_speed = match app.library.tts_speed {
+           100 => 115,
+           115 => 130,
+           130 => 150,
+           150 => 170,
+           170 => 85,
+           _ => 100,
+       };
+       app.library.save();
+   }
+   11 => {
+       app.state = AppState::Reader;
+   }
         _ => {}
     }
     Ok(())
 }
+fn build_export_chapters(app: &App) -> Vec<(String, Vec<String>)> {
+    if app.lines.is_empty() {
+        return Vec::new();
+    }
+
+    let mut chapters: Vec<(String, Vec<String>)> = Vec::new();
+
+    if app.toc.is_empty() {
+        chapters.push((app.parser.meta.title.clone(), app.lines.clone()));
+    } else {
+        for i in 0..app.toc.len() {
+            let (ref title, start) = app.toc[i];
+            let end = if i + 1 < app.toc.len() {
+                app.toc[i + 1].1
+            } else {
+                app.lines.len()
+            };
+            if start < end && start < app.lines.len() {
+                chapters.push((title.clone(), app.lines[start..end.min(app.lines.len())].to_vec()));
+            }
+        }
+    }
+
+    match app.tts.export_mode_idx {
+        // 0: только текущая глава (в которой сейчас находится app.scroll)
+        0 => {
+            let mut chosen = 0;
+            for (i, (_, start)) in app.toc.iter().enumerate() {
+                if *start <= app.scroll {
+                    chosen = i;
+                } else {
+                    break;
+                }
+            }
+            if let Some(ch) = chapters.get(chosen) {
+                vec![ch.clone()]
+            } else {
+                vec![(app.parser.meta.title.clone(), app.lines.clone())]
+            }
+        }
+        // 1: вся книга одним файлом
+        1 => {
+            vec![(app.parser.meta.title.clone(), app.lines.clone())]
+        }
+        // 2: вся книга по главам
+        _ => chapters,
+    }
+}
+

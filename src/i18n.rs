@@ -145,6 +145,21 @@ pub const RU_STRINGS: phf::Map<&'static str, &'static str> = phf::phf_map! {
     "border_style_plain" => "Простые",
     "border_style_double" => "Двойные",
     "border_style_rounded" => "Скруглённые",
+
+    // ====== ОЗВУЧКА И ЭКСПОРТ (TTS) ======
+    "help_tts" => "  V       : Озвучить (Piper TTS)",
+    "help_export_audio" => "  A       : Сохранить аудиокнигу",
+    "settings_tts_voice" => " 10. Голос Piper: {}",
+    "settings_tts_speed" => " 11. Скорость речи: {}%",
+    "settings_back_new" => " 12. Назад к чтению (Esc)",
+    "tts_no_voice" => "не найден",
+    "export_title" => " СОХРАНИТЬ АУДИОКНИГУ ",
+    "export_mode_chap" => " Текущая глава",
+    "export_mode_single" => " Вся книга (1 файл)",
+    "export_mode_split" => " Вся книга (по главам)",
+    "export_fmt_label" => " Формат: {} (Tab — сменить)",
+    "export_hint" => " Enter — начать | Esc — отмена ",
+
 };
 
 pub const EN_STRINGS: phf::Map<&'static str, &'static str> = phf::phf_map! {
@@ -256,4 +271,19 @@ pub const EN_STRINGS: phf::Map<&'static str, &'static str> = phf::phf_map! {
     "border_style_plain" => "Plain",
     "border_style_double" => "Double",
     "border_style_rounded" => "Rounded",
+
+    // ====== TTS & AUDIO EXPORT ======
+    "help_tts" => "  V       : Read aloud (Piper TTS)",
+    "help_export_audio" => "  A       : Export audiobook",
+    "settings_tts_voice" => " 10. Piper voice: {}",
+    "settings_tts_speed" => " 11. Speech speed: {}%",
+    "settings_back_new" => " 12. Back to reading (Esc)",
+    "tts_no_voice" => "not found",
+    "export_title" => " EXPORT AUDIOBOOK ",
+    "export_mode_chap" => " Current chapter",
+    "export_mode_single" => " Whole book (1 file)",
+    "export_mode_split" => " Whole book (by chapters)",
+    "export_fmt_label" => " Format: {} (Tab — switch)",
+    "export_hint" => " Enter — start | Esc — cancel ",
+
 };

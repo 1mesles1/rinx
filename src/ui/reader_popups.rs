@@ -164,6 +164,8 @@ pub fn render_help(f: &mut Frame, app: &App, border_style: Style, border_type: r
   I18n::t(lang, "help_page"),
   I18n::t(lang, "help_width"),
   I18n::t(lang, "help_home_end"),
+  I18n::t(lang, "help_tts"),
+  I18n::t(lang, "help_export_audio")
     ];
 
     let display_help: Vec<Line> = help_text
@@ -303,3 +305,56 @@ pub fn render_footnote(f: &mut Frame, app: &mut App, border_style: Style, border
 
     f.render_widget(footnote_widget, area);
 }
+
+pub fn render_export_popup(
+    f: &mut Frame,
+    app: &App,
+    border_style: Style,
+    border_type: ratatui::widgets::BorderType,
+) {
+    let lang = app.library.language;
+    let area = super::centered_rect(48, 30, f.area());
+    f.render_widget(Clear, area);
+
+    let block = Block::default()
+        .borders(Borders::ALL)
+        .border_type(border_type)
+        .title(I18n::t(lang, "export_title"))
+        .title_alignment(Alignment::Center)
+        .border_style(border_style);
+
+    let modes = [
+        I18n::t(lang, "export_mode_chap"),
+        I18n::t(lang, "export_mode_single"),
+        I18n::t(lang, "export_mode_split"),
+    ];
+
+    let fmt_str = if app.tts.export_fmt_idx == 1 { "MP3" } else { "OGG" };
+    let mut lines = vec![Line::from("")];
+
+    for (i, m) in modes.iter().enumerate() {
+        if i == app.tts.export_mode_idx {
+            lines.push(Line::from(Span::styled(
+                format!(" >> {}", m.trim()),
+                Style::default().bg(Color::Yellow).fg(Color::Black),
+            )));
+        } else {
+            lines.push(Line::from(format!("    {}", m.trim())));
+        }
+    }
+
+    lines.push(Line::from(""));
+    lines.push(Line::from(Span::styled(
+        I18n::t(lang, "export_fmt_label").replace("{}", fmt_str),
+        Style::default().fg(Color::Cyan),
+    )));
+    lines.push(Line::from(""));
+    lines.push(Line::from(Span::styled(
+        I18n::t(lang, "export_hint"),
+        Style::default().fg(Color::DarkGray),
+    )));
+
+    let p = Paragraph::new(lines).block(block);
+    f.render_widget(p, area);
+}
+
